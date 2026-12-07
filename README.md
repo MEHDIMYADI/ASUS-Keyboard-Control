@@ -1,6 +1,8 @@
 # ASUS Keyboard Control
 
-A tiny Windows utility that controls the **keyboard backlight of ASUS laptops** — without installing the full Armoury Crate / MyASUS suite.
+A tiny Windows utility that controls the **keyboard backlight of ASUS laptops** through the **ASUS ATK (ACPI WMI) driver** — without Armoury Crate or MyASUS.
+
+It is aimed at **older ASUS laptops** (roughly 2015–2019, e.g. **ASUS N580VD**) that were released before MyASUS existed and rely on the classic **ATK Package** for hotkeys and backlight control.
 
 Set the backlight to **Off / Low / Medium / High** with one click, and optionally install a scheduled task that **turns the backlight off automatically at every logon**.
 
@@ -19,22 +21,28 @@ Set the backlight to **Off / Low / Medium / High** with one click, and optionall
 | Requirement | Details |
 |---|---|
 | OS | Windows 10 / 11 |
-| Hardware | An ASUS laptop with a backlit keyboard |
-| Driver | **ASUS System Control Interface** (ATK / ACPI WMI driver) installed |
-| Runtime | [.NET 8 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/8.0) (or the SDK to build from source) |
+| Hardware | An ASUS laptop with a backlit keyboard that uses the ASUS ATK driver (e.g. N580VD and similar models from the pre-MyASUS era) |
+| Driver | **ATK Package** (*ATKACPI driver and hotkey-related utilities*) installed. On newer models the same WMI interface is provided by **ASUS System Control Interface**. |
+| Runtime | None for the release zip (self-contained build, .NET 8 is bundled). Building from source needs the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) |
 | Privileges | **Administrator** (the app requests elevation via its manifest) |
+
+## Supported hardware
+
+The app calls the `AsusAtkWmi_WMNB` WMI class, which is exposed by the ASUS ATK/ACPI driver. It should work on any ASUS laptop whose keyboard backlight is controlled through that interface, which is typical for models released before MyASUS (for example the **N580VD**). Models that use a different mechanism (for example per-key RGB / Aura keyboards) are not supported.
+
+To check your system: open *Device Manager* and look for **ATK Package** / **ATKACPI** (or **ASUS System Control Interface**) under *System devices* or *Software components*. Without one of them the WMI class does not exist and the app will report an error.
 
 ## Build from source
 
 ```powershell
-git clone https://github.com/mehdimyadi/AsusKeyboardControl.git
-cd AsusKeyboardControl
+git clone https://github.com/MEHDIMYADI/ASUS-Keyboard-Control.git
+cd ASUS-Keyboard-Control/AsusKeyboardControl
 
 # Debug build
 dotnet build
 
-# Release build, ready to copy anywhere
-dotnet publish -c Release -r win-x64 --self-contained false -o publish
+# Release build, self-contained: no .NET install needed on the target PC
+dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -o publish
 ```
 
 You can also open `AsusKeyboardControl.vbproj` in Visual Studio 2022 and press **F5** (start Visual Studio as administrator, or accept the UAC prompt).
@@ -81,7 +89,7 @@ The ASUS ACPI driver exposes a WMI class that the app calls through `System.Mana
 
 | Message | Cause / fix |
 |---|---|
-| *No active ASUS WMI instance was found* | Not an ASUS laptop, or the **ASUS System Control Interface** driver is missing. Install it from your model's ASUS support page. |
+| *No active ASUS WMI instance was found* | Not an ASUS laptop, or the **ATK Package** (ATKACPI) driver is missing. Install it from your model's ASUS support page (Driver & Tools, *ATK* category). |
 | *Access denied* | Start the app as administrator. |
 | *DEVS result = 0 (or another value)* | The firmware rejected the command; your model may use a different device ID or may not have a backlit keyboard. |
 | Backlight turns on again after logon | Another ASUS tool may be restoring its own setting. Disable it, or reinstall Auto-OFF. |
